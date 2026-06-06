@@ -1,0 +1,64 @@
+CARE-Mem toy v0.1 demo
+============================
+Instruction: Go to the third floor.
+Start: F1 Atrium
+
+1. Rule-based high-level planner
+Subgoal: reach Floor 3
+Rationale: Rule matched a floor-level navigation instruction; no neural planner is used in this toy prototype.
+
+2. Memory before failure
+Route memory:
+  - elevator  F1 Elevator Lobby <-> F2 Elevator Lobby: confidence=0.95, status=open
+  - elevator  F2 Elevator Lobby <-> F3 Elevator Lobby: confidence=0.95, status=open
+  - escalator F1 Escalator <-> F2 Escalator: confidence=0.74, status=open
+  - escalator F2 Escalator <-> F3 Escalator: confidence=0.74, status=open
+  - stairs    F1 Stairs <-> F2 Stairs: confidence=0.68, status=open
+  - stairs    F2 Stairs <-> F3 Stairs: confidence=0.68, status=open
+
+3. Selected route from Map-as-Memory
+Route cost: 2.96
+F1 Atrium
+  -> F1 Elevator Lobby [hallway, confidence=0.90, status=open]
+  -> F2 Elevator Lobby [elevator, confidence=0.95, status=open]
+  -> F3 Elevator Lobby [elevator, confidence=0.95, status=open]
+
+4. Execution monitor
+Execution failed: F1 Elevator Lobby -> F2 Elevator Lobby (elevator) is blocked in the real mall.
+Monitor: detected blocked edge ('f1_elevator', 'f2_elevator').
+
+5. Confidence repair after failure
+CARE-Mem update:
+  - Aged old node/edge memories by a small decay.
+  - Reinforced successful traversal(s): f1_atrium<->f1_elevator.
+  - Penalized failed edge f1_elevator<->f2_elevator: confidence 0.93 -> 0.15, status=blocked.
+  - Robot remains at remembered current node: f1_elevator.
+
+6. Memory after failure
+Route memory:
+  - elevator  F1 Elevator Lobby <-> F2 Elevator Lobby: confidence=0.15, status=blocked
+  - elevator  F2 Elevator Lobby <-> F3 Elevator Lobby: confidence=0.93, status=open
+  - escalator F1 Escalator <-> F2 Escalator: confidence=0.72, status=open
+  - escalator F2 Escalator <-> F3 Escalator: confidence=0.72, status=open
+  - stairs    F1 Stairs <-> F2 Stairs: confidence=0.66, status=open
+  - stairs    F2 Stairs <-> F3 Stairs: confidence=0.66, status=open
+
+7. Replanned route
+Replan starts at: F1 Elevator Lobby
+Route cost: 7.11
+F1 Elevator Lobby
+  -> F1 Atrium [hallway, confidence=0.96, status=open]
+  -> F1 Escalator [hallway, confidence=0.86, status=open]
+  -> F2 Escalator [escalator, confidence=0.72, status=open]
+  -> F3 Escalator [escalator, confidence=0.72, status=open]
+
+8. Final execution
+Execution succeeded: reached a node on the target floor.
+Monitor: route execution completed successfully.
+CARE-Mem update:
+  - Aged old node/edge memories by a small decay.
+  - Reinforced successful traversal(s): f1_atrium<->f1_elevator, f1_atrium<->f1_escalator, f1_escalator<->f2_escalator, f2_escalator<->f3_escalator.
+  - Robot remains at remembered current node: f3_escalator.
+
+9. Final result
+SUCCESS: Robot reached Floor 3 at F3 Escalator after CARE-Mem repair and replanning.
